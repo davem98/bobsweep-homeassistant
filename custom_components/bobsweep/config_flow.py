@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigEntryState,
     OptionsFlow,
 )
 from homeassistant.core import callback
@@ -179,6 +180,38 @@ class BobsweepConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             if user_input is not None
             else STEP_USER_DATA_SCHEMA,
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the vacuum's address and keep everything else.
+
+        The address is saved without a connection test on purpose: a robot that
+        is asleep, off or not yet back on the network is the usual reason to be
+        here, and the coordinator retries on its own.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            if host:
+                self.hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, CONF_HOST: host}
+                )
+                # A loaded entry reloads through its update listener. An entry
+                # still retrying its setup has no listener yet.
+                if entry.state is not ConfigEntryState.LOADED:
+                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="reconfigure_successful")
+            errors[CONF_HOST] = "host_required"
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str}
+            ),
             errors=errors,
         )
 
