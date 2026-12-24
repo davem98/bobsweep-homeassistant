@@ -11,6 +11,11 @@ families are derived from the vendor app's own datapoint tables and remain
 ## [Unreleased]
 
 ### Added
+- **Change the vacuum's address without removing it.** The integration's
+  *Reconfigure* menu item edits the host only and keeps the key, rooms and
+  zones. The address is saved without a connection test, so it works while the
+  vacuum is off or asleep.
+
 - **Stuck alerts carry a location forward.** When a stop has no fresh
   position fix, the alert now reuses the last stop that had one, if the robot
   has driven for at most 30 s since ("probably still where it stopped 20 min

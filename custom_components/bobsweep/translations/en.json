@@ -12,15 +12,24 @@
           "model_family": "Model family",
           "name": "Name"
         }
+      },
+      "reconfigure": {
+        "title": "Change the vacuum's address",
+        "description": "Use this when the vacuum's IP address has changed. The device ID, local key, rooms and zones are kept. The new address is saved without a connection test, so it also works while the vacuum is off or asleep.",
+        "data": {
+          "host": "Host (IP address)"
+        }
       }
     },
     "error": {
       "cannot_connect": "Could not connect to the vacuum at that host. Check the IP address and that the device is powered on and reachable.",
       "invalid_auth": "Connected, but the device ID / local key was rejected. Re-extract them from your Tuya app data and try again.",
-      "unknown": "Unexpected error while validating the connection."
+      "unknown": "Unexpected error while validating the connection.",
+      "host_required": "Enter the vacuum's IP address."
     },
     "abort": {
-      "already_configured": "This vacuum (by device ID) is already configured."
+      "already_configured": "This vacuum (by device ID) is already configured.",
+      "reconfigure_successful": "The vacuum's address was updated."
     }
   },
   "options": {
