@@ -110,6 +110,11 @@ NON_STOPPING_FAULTS: frozenset[str] = frozenset(
 #: Families that sleep on the dock list `sleep` as docked, which wins.
 STRANDED_STATUSES: frozenset[str] = frozenset({"sleep"})
 
+#: Statuses of a robot sitting in its station that no family lists as docked.
+#: They never open a ``"stuck"`` or ``"fault"`` event. `dustbin_emptying` was measured
+#: 2026-12-25: between two `charge_done` periods, with `edge_sensors` still set.
+STATION_STATUSES: frozenset[str] = frozenset({"dustbin_emptying"})
+
 #: Statuses in which the robot is known to be standing still. Every other
 #: status that is not docked counts as driving -- the safe side, since driving
 #: time is what stops a position being carried forward (see below). Families
@@ -441,7 +446,7 @@ class StuckMonitor:
 
     Fed once per ingest with the decoded `FaultReport` and whatever context is
     to hand. It looks only at *edges*. Two edges open an event (see
-    `StuckEvent` for why both matter): a stuck slug appearing where none was
+    `StuckEvent` for why both matter): a stuck slug off the dock where none was
     active; or, with `job_open` and the status off the dock, any real fault
     appearing where none was active. The faults all dropping, or the status
     landing in a docked state, clears it. A fault that stays set for an hour
@@ -516,6 +521,7 @@ class StuckMonitor:
         stopping = stopping_faults_in(faults)
         status_text = None if status is None else str(status)
         docked = status_text in self.docked_statuses
+        at_station = docked or status_text in STATION_STATUSES
         now = now or _utcnow()
         self._track_driving(status_text, docked, position, now)
 
@@ -532,13 +538,20 @@ class StuckMonitor:
         # it: the stuck alert is the precise one and must not be masked by a
         # brush jam reported a moment earlier. It counts as a new event.
         upgrade = (
-            self.active is not None and self.active.kind == "fault" and bool(active_stuck)
+            self.active is not None
+            and self.active.kind == "fault"
+            and bool(active_stuck)
+            and not at_station
         )
 
         if self.active is None or upgrade:
-            if active_stuck:
+            # Never open an event on the dock: the docked rule below would clear
+            # it on the next observation, and a stuck bit that stays set would
+            # then alert again on every other one (measured 2026-12-25: an
+            # `edge_sensors` fault held at `charge_done`, one alert every 6 s).
+            if active_stuck and not at_station:
                 kind, primary = "stuck", active_stuck[0]
-            elif new_stopping and job_open and not docked:
+            elif new_stopping and job_open and not at_station:
                 kind, primary = "fault", new_stopping[0]
             elif stranded and not upgrade:
                 # Name the fault that explains it if there is one
