@@ -10,6 +10,13 @@ families are derived from the vendor app's own datapoint tables and remain
 
 ## [Unreleased]
 
+### Fixed
+- **No more repeating stuck alerts on the dock.** A stuck-type fault that
+  stayed set while the robot was docked (for example a dirty edge sensor)
+  opened and cleared an alert on alternate updates, every few seconds. A
+  docked robot, or one emptying its dustbin, no longer opens a stuck alert.
+  If the fault is still set when the robot leaves the dock, it alerts once.
+
 ### Added
 - **Change the vacuum's address without removing it.** The integration's
   *Reconfigure* menu item edits the host only and keeps the key, rooms and
