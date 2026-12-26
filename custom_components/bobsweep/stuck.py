@@ -507,7 +507,7 @@ class StuckMonitor:
         objects: Iterable[Any] | None = None,
         now: datetime | None = None,
     ) -> str | None:
-        """Feed one observation. Returns `"stuck"`, `"fault"`, `"cleared"`, or None.
+        """Feed one observation. Returns the new event's kind, `"cleared"`, or None.
 
         `faults` is `FaultReport.faults` (active slugs, notes excluded).
         `job_open` says a cleaning job has begun and not been followed by a
@@ -804,7 +804,7 @@ class StuckAlerter:
 
     Owned by the coordinator, called once per ingest *after* the per-DP
     consumers (it needs the merged snapshot and the trackers' latest state).
-    On `stuck` it fires `bobsweep_stuck` and creates a persistent notification;
+    On `stuck`, `fault` or `stranded` it fires `bobsweep_stuck` and creates a persistent notification;
     on `cleared` it fires `bobsweep_stuck_cleared` and dismisses it. Nothing in
     here may raise into the ingest path, so each HA call is wrapped separately
     -- a missing `persistent_notification` component costs the notification,
@@ -867,7 +867,7 @@ class StuckAlerter:
             resolve_zone=resolve_zone,
             objects=objects,
         )
-        if transition in ("stuck", "fault") and self.monitor.active is not None:
+        if transition in ("stuck", "fault", "stranded") and self.monitor.active is not None:
             self._announce(self.monitor.active)
         elif transition == "cleared":
             self._clear()

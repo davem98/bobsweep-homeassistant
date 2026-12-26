@@ -16,6 +16,9 @@ families are derived from the vendor app's own datapoint tables and remain
   opened and cleared an alert on alternate updates, every few seconds. A
   docked robot, or one emptying its dustbin, no longer opens a stuck alert.
   If the fault is still set when the robot leaves the dock, it alerts once.
+- **"Stranded" alerts now reach Home Assistant.** A robot asleep away from its
+  dock turned on the stuck sensor and updated *Last stuck*, but the
+  `bobsweep_stuck` event and the notification were never sent.
 
 ### Added
 - **Change the vacuum's address without removing it.** The integration's
